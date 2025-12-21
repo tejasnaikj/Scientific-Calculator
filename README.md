@@ -72,10 +72,3 @@ This application provides a graphical user interface (GUI) to perform **basic ar
 | Programming Language | Python 3 |
 
 ---
-
-## 📂 Project Structure
-
-Scientific-Calculator/
-│
-├── Scientific_cali.py
-└── README.md
