@@ -75,3 +75,7 @@ This application provides a graphical user interface (GUI) to perform **basic ar
 
 ## 📂 Project Structure
 
+Scientific-Calculator/
+│
+├── Scientific_cali.py
+└── README.md
