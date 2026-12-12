@@ -1,4 +1,4 @@
-"""Vercel Python Serverless Function exposing calc_engine over HTTP JSON."""
+"""Vercel Python Serverless Function exposing calc_engine over HTTP JSON and serving public/index.html."""
 
 from __future__ import annotations
 
@@ -58,27 +58,48 @@ def handle_calculation(payload: dict[str, object]) -> dict[str, str]:
 
 
 class handler(BaseHTTPRequestHandler):
-    """Vercel Serverless Function HTTP handler."""
+    """Vercel Python entrypoint handler for both API and fallback HTML routes."""
 
-    def _send_json(self, status: int, body: dict[str, object]) -> None:
-        raw = json.dumps(body).encode("utf-8")
+    def _send_bytes(self, status: int, content_type: str, raw: bytes) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
 
-    def do_GET(self) -> None:
-        self._send_json(
-            200,
-            {
-                "status": "ok",
-                "service": "Scientific & Symbolic Calculator API",
-                "endpoint": "POST /api/calculate",
-            },
+    def _send_json(self, status: int, body: dict[str, object]) -> None:
+        self._send_bytes(
+            status,
+            "application/json; charset=utf-8",
+            json.dumps(body).encode("utf-8"),
         )
 
+    def do_GET(self) -> None:
+        path = self.path.split("?", 1)[0]
+        if path.startswith("/api"):
+            self._send_json(
+                200,
+                {
+                    "status": "ok",
+                    "service": "Scientific & Symbolic Calculator API",
+                    "endpoint": "POST /api/calculate",
+                },
+            )
+            return
+
+        index_file = ROOT_DIR / "public" / "index.html"
+        if index_file.exists():
+            self._send_bytes(200, "text/html; charset=utf-8", index_file.read_bytes())
+            return
+
+        self._send_json(404, {"error": "Not found"})
+
     def do_POST(self) -> None:
+        path = self.path.split("?", 1)[0]
+        if not path.startswith("/api"):
+            self._send_json(404, {"error": "Not found"})
+            return
+
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:

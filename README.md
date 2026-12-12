@@ -11,14 +11,14 @@ A **Scientific & Symbolic Calculator** powered by **Python 3** and **SymPy** (`c
 ```text
 Scientific-Calculator/
 ├── api/
-│   └── calculate.py      # Vercel Python serverless endpoint (POST /api/calculate)
+│   └── calculate.py      # Vercel Python entrypoint (GET / + /api/calculate)
 ├── public/
 │   └── index.html        # Dark-themed web calculator UI
 ├── calc_engine.py        # Shared math, coordinate & SymPy calculus engine
 ├── Scientific_cali.py    # Local Tkinter desktop GUI
 ├── test_calculator.py    # Unit tests (engine + API dispatch)
-├── requirements.txt      # SymPy dependency for local & Vercel builds
-└── vercel.json           # Vercel routing & function bundle configuration
+├── pyproject.toml        # Vercel [tool.vercel] entrypoint & project metadata
+└── requirements.txt      # SymPy dependency for local & Vercel builds
 ```
 
 ---
