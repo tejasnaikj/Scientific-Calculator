@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scientific &amp; Symbolic Calculator</title>
+    <style>
+      :root {
+        --bg: #070b14;
+        --panel: #0d1322;
+        --display: #111827;
+        --border: rgba(148, 163, 184, 0.18);
+        --digit: #0f172a;
+        --sci: #172033;
+        --calc: #1e1b4b;
+        --op: #1e293b;
+        --clear: #311826;
+        --eq: #10b981;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --cyan: #38bdf8;
+        --indigo: #a5b4fc;
+        --rose: #fb7185;
+        --emerald: #34d399;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background:
+          radial-gradient(800px circle at 15% 10%, rgba(56, 189, 248, 0.1), transparent 55%),
+          radial-gradient(700px circle at 85% 90%, rgba(99, 102, 241, 0.12), transparent 55%),
+          var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      .shell {
+        width: 100%;
+        max-width: 820px;
+        background: rgba(13, 19, 34, 0.88);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 18px;
+        box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.85);
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .badge {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        color: var(--cyan);
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.12);
+        border: 1px solid rgba(56, 189, 248, 0.25);
+      }
+
+      .subtitle {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      .mode-btn {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--text);
+        background: #334155;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        border-radius: 999px;
+        padding: 6px 14px;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+
+      .mode-btn.deg {
+        background: #0284c7;
+        border-color: rgba(56, 189, 248, 0.6);
+      }
+
+      .display {
+        background: var(--display);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 16px;
+        padding: 14px 16px 12px;
+        margin-bottom: 12px;
+      }
+
+      .history {
+        min-height: 18px;
+        text-align: right;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .expr-input {
+        width: 100%;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--text);
+        text-align: right;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: clamp(22px, 4vw, 32px);
+        font-weight: 700;
+        caret-color: var(--cyan);
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 8px;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      .status-msg.ok {
+        color: var(--emerald);
+      }
+
+      .status-msg.err {
+        color: var(--rose);
+      }
+
+      .examples {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      .chip {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 11px;
+        color: var(--muted);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 4px 10px;
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease;
+      }
+
+      .chip:hover {
+        border-color: rgba(56, 189, 248, 0.5);
+        color: var(--text);
+      }
+
+      .keypad {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        gap: 7px;
+      }
+
+      .key {
+        height: 48px;
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        font-family: inherit;
+        cursor: pointer;
+        transition: transform 0.08s ease, filter 0.15s ease, border-color 0.15s ease;
+      }
+
+      .key:hover {
+        filter: brightness(1.16);
+        border-color: rgba(148, 163, 184, 0.3);
+      }
+
+      .key:active {
+        transform: scale(0.97);
+      }
+
+      .key.digit {
+        background: var(--digit);
+        color: var(--text);
+      }
+      .key.op {
+        background: var(--op);
+        color: var(--cyan);
+      }
+      .key.sci {
+        background: var(--sci);
+        color: #cbd5e1;
+      }
+      .key.calc {
+        background: var(--calc);
+        color: var(--indigo);
+      }
+      .key.clear {
+        background: var(--clear);
+        color: var(--rose);
+      }
+      .key.eq {
+        background: var(--eq);
+        color: #042f2e;
+        font-weight: 700;
+        border-color: rgba(52, 211, 153, 0.5);
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(2, 6, 14, 0.72);
+        backdrop-filter: blur(6px);
+        padding: 16px;
+        z-index: 40;
+      }
+
+      .modal-backdrop.open {
+        display: flex;
+      }
+
+      .modal {
+        width: 100%;
+        max-width: 360px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 16px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+      }
+
+      .modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .modal-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--indigo);
+      }
+
+      .modal-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      @media (max-width: 680px) {
+        .keypad {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .key {
+          height: 44px;
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <div class="topbar">
+        <div class="brand">
+          <span class="badge">SCIENTIFIC &amp; SYMBOLIC CALCULATOR</span>
+          <span class="subtitle">Python + SymPy · Web &amp; Desktop</span>
+        </div>
+        <button id="modeBtn" class="mode-btn" type="button">MODE: RAD</button>
+      </div>
+
+      <section class="display" aria-label="Calculator display">
+        <div id="history" class="history">Ready</div>
+        <input
+          id="exprInput"
+          class="expr-input"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Expression input"
+          placeholder="0"
+        />
+        <div class="status-row">
+          <span id="statusMsg" class="status-msg">
+            Tip: Definite integral → expr, lower, upper | Polar → x, y
+          </span>
+        </div>
+      </section>
+
+      <div class="examples" aria-label="Quick examples">
+        <button class="chip" type="button" data-sample="x^2, 0, 3">Try: x^2, 0, 3 (∫ₐᵇ)</button>
+        <button class="chip" type="button" data-sample="cosec(x)">Try: cosec(x) (D(x))</button>
+        <button class="chip" type="button" data-sample="0, 5">Try: 0, 5 (pol)</button>
+        <button class="chip" type="button" data-sample="2×(3+4)">Try: 2×(3+4) (=)</button>
+      </div>
+
+      <section id="keypad" class="keypad" aria-label="Calculator buttons"></section>
+    </main>
+
+    <div id="trigModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Inverse and hyperbolic trig">
+      <div class="modal">
+        <div class="modal-head">
+          <span class="modal-title">Inverse &amp; Hyperbolic Trig</span>
+          <button id="closeModalBtn" class="mode-btn" type="button">Close</button>
+        </div>
+        <div id="modalGrid" class="modal-grid"></div>
+      </div>
+    </div>
+
+    <script>
+      const exprInput = document.getElementById('exprInput');
+      const historyEl = document.getElementById('history');
+      const statusEl = document.getElementById('statusMsg');
+      const modeBtn = document.getElementById('modeBtn');
+      const keypad = document.getElementById('keypad');
+      const trigModal = document.getElementById('trigModal');
+      const modalGrid = document.getElementById('modalGrid');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+
+      let degMode = false;
+
+      const DEFAULT_TIP = 'Tip: Definite integral → expr, lower, upper | Polar → x, y';
+
+      function setStatus(text, kind = '') {
+        statusEl.textContent = text;
+        statusEl.className = `status-msg ${kind}`.trim();
+      }
+
+      function insertAtCursor(token) {
+        const start = exprInput.selectionStart ?? exprInput.value.length;
+        const end = exprInput.selectionEnd ?? exprInput.value.length;
+        const val = exprInput.value;
+        exprInput.value = val.slice(0, start) + token + val.slice(end);
+        const nextPos = start + token.length;
+        exprInput.setSelectionRange(nextPos, nextPos);
+        exprInput.focus();
+      }
+
+      function backspace() {
+        const start = exprInput.selectionStart ?? exprInput.value.length;
+        const end = exprInput.selectionEnd ?? exprInput.value.length;
+        const val = exprInput.value;
+        if (start !== end) {
+          exprInput.value = val.slice(0, start) + val.slice(end);
+          exprInput.setSelectionRange(start, start);
+        } else if (start > 0) {
+          exprInput.value = val.slice(0, start - 1) + val.slice(start);
+          exprInput.setSelectionRange(start - 1, start - 1);
+        }
+        exprInput.focus();
+      }
+
+      function clearAll() {
+        exprInput.value = '';
+        historyEl.textContent = 'Cleared';
+        setStatus(DEFAULT_TIP);
+        exprInput.focus();
+      }
+
+      async function callApi(action, op = '') {
+        const expr = exprInput.value.trim();
+        if (!expr) {
+          setStatus('Enter an expression first', 'err');
+          return;
+        }
+        setStatus('Computing...');
+        try {
+          const res = await fetch('/api/calculate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, op, expr, degMode }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            setStatus(data.error || 'Calculation error', 'err');
+            return;
+          }
+          historyEl.textContent = data.history;
+          exprInput.value = data.result;
+          setStatus('OK', 'ok');
+          exprInput.focus();
+        } catch (err) {
+          setStatus('Unable to reach /api/calculate', 'err');
+        }
+      }
+
+      modeBtn.addEventListener('click', () => {
+        degMode = !degMode;
+        modeBtn.textContent = degMode ? 'MODE: DEG' : 'MODE: RAD';
+        modeBtn.classList.toggle('deg', degMode);
+        setStatus(`Angle mode switched to ${degMode ? 'Degrees' : 'Radians'}`, 'ok');
+      });
+
+      const buttons = [
+        ['deg', 'sci', () => callApi('unary', 'to_deg')],
+        ['rad', 'sci', () => callApi('unary', 'to_rad')],
+        ['sin', 'sci', () => callApi('unary', 'sin')],
+        ['cos', 'sci', () => callApi('unary', 'cos')],
+        ['tan', 'sci', () => callApi('unary', 'tan')],
+        ['asin', 'sci', () => callApi('unary', 'asin')],
+        ['acos', 'sci', () => callApi('unary', 'acos')],
+        ['atan', 'sci', () => callApi('unary', 'atan')],
+
+        ['(', 'op', () => insertAtCursor('(')],
+        [')', 'op', () => insertAtCursor(')')],
+        ['sinh', 'sci', () => callApi('unary', 'sinh')],
+        ['cosh', 'sci', () => callApi('unary', 'cosh')],
+        ['tanh', 'sci', () => callApi('unary', 'tanh')],
+        ['x²', 'sci', () => callApi('unary', 'sq')],
+        ['x³', 'sci', () => callApi('unary', 'cube')],
+        ['xʸ', 'sci', () => insertAtCursor('^')],
+
+        ['√', 'sci', () => callApi('unary', 'sqrt')],
+        ['∛', 'sci', () => callApi('unary', 'cbrt')],
+        ['ln', 'sci', () => callApi('unary', 'ln')],
+        ['log', 'sci', () => callApi('unary', 'log')],
+        ['eˣ', 'sci', () => callApi('unary', 'exp')],
+        ['Del', 'clear', backspace],
+        ['C', 'clear', clearAll],
+        ['÷', 'op', () => insertAtCursor('÷')],
+
+        ['7', 'digit', () => insertAtCursor('7')],
+        ['8', 'digit', () => insertAtCursor('8')],
+        ['9', 'digit', () => insertAtCursor('9')],
+        ['×', 'op', () => insertAtCursor('×')],
+        ['x!', 'sci', () => callApi('unary', 'fact')],
+        ['1/x', 'sci', () => callApi('unary', 'inv')],
+        ['D(x)', 'calc', () => callApi('diff')],
+        ['∫f(x)', 'calc', () => callApi('integrate')],
+
+        ['4', 'digit', () => insertAtCursor('4')],
+        ['5', 'digit', () => insertAtCursor('5')],
+        ['6', 'digit', () => insertAtCursor('6')],
+        ['−', 'op', () => insertAtCursor('-')],
+        ['π', 'sci', () => insertAtCursor('π')],
+        ['e', 'sci', () => insertAtCursor('e')],
+        ['∫ₐᵇ', 'calc', () => callApi('def_integrate')],
+        ['csc(x)', 'calc', () => insertAtCursor('csc(x)')],
+
+        ['1', 'digit', () => insertAtCursor('1')],
+        ['2', 'digit', () => insertAtCursor('2')],
+        ['3', 'digit', () => insertAtCursor('3')],
+        ['+', 'op', () => insertAtCursor('+')],
+        ['×10ⁿ', 'sci', () => insertAtCursor('*10^')],
+        ['x', 'calc', () => insertAtCursor('x')],
+        ['sec(x)', 'calc', () => insertAtCursor('sec(x)')],
+        ['cot(x)', 'calc', () => insertAtCursor('cot(x)')],
+
+        ['0', 'digit', () => insertAtCursor('0')],
+        ['.', 'digit', () => insertAtCursor('.')],
+        [',', 'digit', () => insertAtCursor(',')],
+        ['%', 'op', () => insertAtCursor('%')],
+        ['=', 'eq', () => callApi('eval')],
+        ['pol', 'sci', () => callApi('polar')],
+        ['rect', 'sci', () => callApi('rect')],
+        ['More', 'calc', () => trigModal.classList.add('open')],
+      ];
+
+      for (const [label, kind, fn] of buttons) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `key ${kind}`;
+        btn.textContent = label;
+        btn.addEventListener('click', fn);
+        keypad.appendChild(btn);
+      }
+
+      const moreItems = [
+        ['acsc(x)', 'acsc(x)'],
+        ['asec(x)', 'asec(x)'],
+        ['acot(x)', 'acot(x)'],
+        ['asinh(x)', 'asinh(x)'],
+        ['acosh(x)', 'acosh(x)'],
+        ['atanh(x)', 'atanh(x)'],
+      ];
+
+      for (const [label, token] of moreItems) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'key calc';
+        btn.textContent = label;
+        btn.addEventListener('click', () => {
+          insertAtCursor(token);
+          trigModal.classList.remove('open');
+        });
+        modalGrid.appendChild(btn);
+      }
+
+      closeModalBtn.addEventListener('click', () => trigModal.classList.remove('open'));
+      trigModal.addEventListener('click', (e) => {
+        if (e.target === trigModal) trigModal.classList.remove('open');
+      });
+
+      document.querySelectorAll('[data-sample]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          exprInput.value = chip.getAttribute('data-sample') || '';
+          setStatus('Loaded sample — choose an operation button or press Enter');
+          exprInput.focus();
+        });
+      });
+
+      exprInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          callApi('eval');
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          clearAll();
+        }
+      });
+
+      exprInput.focus();
+    </script>
+  </body>
+</html>
